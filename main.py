@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import json
@@ -7,19 +8,27 @@ from fastapi import FastAPI
 app = FastAPI()
 
 VRR_API = "https://openservice.vrr.de/openservice/XML_DM_REQUEST"
+
+DORTMUND_API = "https://open-data.dortmund.de/api/explore/v2.1/catalog/datasets/haltestellen/records"
+
 GERMANY = ZoneInfo("Europe/Berlin")
 
+
 @app.get("/departures")
-def get_departures():
+def get_departures(stop: str = "Hbf"):
     params = {
         "outputFormat": "rapidJSON",
         "place_dm": "Dortmund",
         "type_dm": "stop",
-        "name_dm": "Hbf",
+        "name_dm": stop,
         "mode": "direct"
     }
 
-    response = requests.get(VRR_API, params=params, timeout=30)
+    response = requests.get(
+        VRR_API,
+        params=params,
+        timeout=30
+    )
     response.raise_for_status()
 
     data = response.json()
@@ -39,7 +48,9 @@ def get_departures():
 
         minutes = max(
             0,
-            int((departure - datetime.now(GERMANY)).total_seconds() / 60)
+            int(
+                (departure - datetime.now(GERMANY)).total_seconds() / 60
+            )
         )
 
         departures.append({
@@ -50,6 +61,7 @@ def get_departures():
         })
 
     return departures
+
 
 @app.get("/stops")
 def get_stops(search: str = ""):
@@ -68,7 +80,6 @@ def get_stops(search: str = ""):
     response.raise_for_status()
 
     data = response.json()
-
     stops = []
 
     for stop in data["results"]:
